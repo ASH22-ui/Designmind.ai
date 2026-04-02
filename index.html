@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DesignMind AI — Your AI Design Partner</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --green-light: #E1F5EE;
+    --bg: #0d0f0e;
+    --bg2: #141614;
+    --bg3: #1a1d1b;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f2f0;
+    --text2: #8a9490;
+    --text3: #5a6460;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* SETUP SCREEN */
+  #setup-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .setup-card {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 2.5rem;
+    max-width: 440px;
+    width: 100%;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .setup-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 0.4rem;
+  }
+
+  .setup-logo span { color: var(--green); }
+
+  .setup-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 2rem;
+    line-height: 1.6;
+  }
+
+  .setup-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+
+  .setup-input {
+    width: 100%;
+    padding: 13px 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 1rem;
+    letter-spacing: 0.5px;
+  }
+
+  .setup-input:focus { border-color: var(--green); }
+
+  .setup-hint {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
+  }
+
+  .setup-hint a { color: var(--green); text-decoration: none; }
+  .setup-hint a:hover { text-decoration: underline; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* MAIN APP */
+  #app-screen {
+    display: none;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 240px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+  }
+
+  .sidebar-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    padding: 0 0.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .sidebar-logo span { color: var(--green); }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text2);
+    transition: all 0.15s;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+    font-weight: 400;
+  }
+
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+
+  .nav-item.active {
+    background: rgba(29,158,117,0.12);
+    color: var(--green);
+    border-color: rgba(29,158,117,0.2);
+    font-weight: 500;
+  }
+
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding: 0.75rem 0.5rem 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-badge {
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.5;
+  }
+
+  .sidebar-badge strong { color: var(--green); font-weight: 500; }
+
+  /* MAIN CONTENT */
+  .main {
+    margin-left: 240px;
+    min-height: 100vh;
+    padding: 2.5rem 2rem;
+    max-width: 860px;
+  }
+
+  .page-header {
+    margin-bottom: 2rem;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  .page-desc {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  /* PANELS */
+  .panel { display: none; animation: fadeUp 0.3s ease both; }
+  .panel.active { display: block; }
+
+  /* FORM ELEMENTS */
+  .form-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .form-textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 14px 16px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-textarea:focus { border-color: var(--green); }
+  .form-textarea::placeholder { color: var(--text3); }
+
+  .form-select {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a6460' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+
+  .form-select:focus { border-color: var(--green); }
+
+  .form-row { margin-bottom: 1.25rem; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .btn-generate {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 0.25rem;
+  }
+
+  .btn-generate:hover { background: var(--green-dark); }
+  .btn-generate:active { transform: scale(0.98); }
+  .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* RESULT CARD */
+  .result-card {
+    margin-top: 1.75rem;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: none;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .result-header {
+    padding: 12px 18px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .btn-copy {
+    font-size: 12px;
+    padding: 5px 12px;
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    color: var(--text2);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+
+  .btn-copy:hover { border-color: var(--green); color: var(--green); }
+
+  .result-body {
+    padding: 1.25rem 1.5rem;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    min-height: 80px;
+  }
+
+  /* LOADING DOTS */
+  .loading-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 1.25rem 1.5rem;
+    color: var(--text2);
+    font-size: 13px;
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 80%, 100% { opacity: 0.15; transform: scale(0.75); }
+    40% { opacity: 1; transform: scale(1); }
+  }
+
+  /* PALETTE SWATCHES */
+  .swatch-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  .swatch:hover { transform: translateY(-3px); }
+
+  .swatch-color {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .swatch-hex {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text2);
+    font-family: monospace;
+  }
+
+  .swatch-name {
+    font-size: 10px;
+    color: var(--text3);
+    text-align: center;
+    max-width: 60px;
+  }
+
+  /* USAGE GUIDE */
+  .usage-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .usage-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .typo-box {
+    margin-top: 1rem;
+    padding: 12px 14px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .typo-box strong { color: var(--green); font-weight: 500; }
+
+  /* HOMEPAGE */
+  .home-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .home-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .home-card:hover {
+    border-color: rgba(29,158,117,0.35);
+    background: rgba(29,158,117,0.05);
+    transform: translateY(-2px);
+  }
+
+  .home-card-icon {
+    font-size: 24px;
+    margin-bottom: 0.75rem;
+  }
+
+  .home-card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .home-card-desc {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .home-built-by {
+    font-size: 13px;
+    color: var(--text3);
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .home-built-by strong { color: var(--green); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* MOBILE */
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 1.5rem 1rem; }
+    .home-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .mobile-nav {
+      display: flex !important;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      z-index: 10;
+      padding: 0.5rem;
+      gap: 4px;
+    }
+    .main { padding-bottom: 80px; }
+  }
+
+  .mobile-nav {
+    display: none;
+  }
+
+  .mobile-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 4px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 10px;
+    color: var(--text3);
+    transition: all 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .mobile-nav-item.active { color: var(--green); }
+  .mobile-nav-item .nav-icon { font-size: 18px; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="setup-logo">Design<span>Mind</span> AI</div>
+    <p class="setup-sub">Your AI design partner. Generate briefs, AI art prompts, and color palettes in seconds.</p>
+    <div class="setup-label">Your Gemini API key</div>
+    <input type="password" class="setup-input" id="api-key-input" placeholder="AIzaSy..." autocomplete="off" />
+    <p class="setup-hint">
+      Get your free key at <a href="https://aistudio.google.com" target="_blank">aistudio.google.com</a> → Get API Key.<br/>
+      Your key stays in your browser only. Never sent anywhere except Google.
+    </p>
+    <button class="btn-primary" onclick="startApp()">Launch DesignMind AI →</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Design<span>Mind</span></div>
+    <nav>
+      <div class="nav-item active" onclick="showPanel('home')" id="nav-home">
+        <span class="nav-icon">⬡</span> Home
+      </div>
+      <div class="nav-item" onclick="showPanel('brief')" id="nav-brief">
+        <span class="nav-icon">◈</span> Brief generator
+      </div>
+      <div class="nav-item" onclick="showPanel('prompt')" id="nav-prompt">
+        <span class="nav-icon">◎</span> AI art prompts
+      </div>
+      <div class="nav-item" onclick="showPanel('palette')" id="nav-palette">
+        <span class="nav-icon">◐</span> Color palette
+      </div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-badge">Powered by <strong>Gemini AI</strong><br/>Built for designers</div>
+    </div>
+  </aside>
+
+  <!-- MOBILE NAV -->
+  <nav class="mobile-nav">
+    <div class="mobile-nav-item active" onclick="showPanel('home')" id="mnav-home">
+      <span class="nav-icon">⬡</span> Home
+    </div>
+    <div class="mobile-nav-item" onclick="showPanel('brief')" id="mnav-brief">
+      <span class="nav-icon">◈</span> Brief
+    </div>
+    <div class="mobile-nav-item" onclick="showPanel('prompt')" id="mnav-prompt">
+      <span class="nav-icon">◎</span> Prompts
+    </div>
+    <div class="mobile-nav-item" onclick="showPanel('palette')" id="mnav-palette">
+      <span class="nav-icon">◐</span> Palette
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- HOME PANEL -->
+    <div class="panel active" id="panel-home">
+      <div class="page-header">
+        <h1 class="page-title">Welcome to DesignMind AI</h1>
+        <p class="page-desc">Three tools to supercharge your design workflow. Pick one to get started.</p>
+      </div>
+      <div class="home-grid">
+        <div class="home-card" onclick="showPanel('brief')">
+          <div class="home-card-icon">◈</div>
+          <div class="home-card-title">Brief generator</div>
+          <div class="home-card-desc">Turn a vague client idea into a full structured design brief instantly.</div>
+        </div>
+        <div class="home-card" onclick="showPanel('prompt')">
+          <div class="home-card-icon">◎</div>
+          <div class="home-card-title">AI art prompts</div>
+          <div class="home-card-desc">Generate ready-to-use prompts for Midjourney, DALL-E, Stable Diffusion and more.</div>
+        </div>
+        <div class="home-card" onclick="showPanel('palette')">
+          <div class="home-card-icon">◐</div>
+          <div class="home-card-title">Color palette</div>
+          <div class="home-card-desc">Get a full brand color palette with hex codes, usage guide and typography pairing.</div>
+        </div>
+      </div>
+      <div class="home-built-by">Built by a designer, for designers. Powered by <strong>Gemini AI</strong>.</div>
+    </div>
+
+    <!-- BRIEF PANEL -->
+    <div class="panel" id="panel-brief">
+      <div class="page-header">
+        <h1 class="page-title">Brief generator</h1>
+        <p class="page-desc">Paste a vague client idea — get a sharp, professional design brief.</p>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Client idea or brief description</label>
+        <textarea class="form-textarea" id="brief-input" placeholder="e.g. I want a cool app for dog lovers where they can track their pet's health, book vet appointments and connect with other dog owners..."></textarea>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Industry</label>
+          <select class="form-select" id="brief-industry">
+            <option value="tech / SaaS">Tech / SaaS</option>
+            <option value="health and wellness">Health & wellness</option>
+            <option value="fashion and lifestyle">Fashion & lifestyle</option>
+            <option value="finance and fintech">Finance & fintech</option>
+            <option value="food and beverage">Food & beverage</option>
+            <option value="education">Education</option>
+            <option value="e-commerce">E-commerce</option>
+            <option value="real estate">Real estate</option>
+            <option value="entertainment">Entertainment</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Platform</label>
+          <select class="form-select" id="brief-platform">
+            <option value="mobile app">Mobile app</option>
+            <option value="web app">Web app</option>
+            <option value="website">Website</option>
+            <option value="dashboard">Dashboard</option>
+            <option value="brand identity">Brand identity</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" id="brief-btn" onclick="generateBrief()">✦ Generate brief</button>
+
+      <div class="result-card" id="brief-result">
+        <div class="result-header">
+          <span class="result-label">Design brief</span>
+          <button class="btn-copy" onclick="copyText('brief-content')">Copy</button>
+        </div>
+        <div class="result-body" id="brief-content"></div>
+      </div>
+    </div>
+
+    <!-- PROMPT PANEL -->
+    <div class="panel" id="panel-prompt">
+      <div class="page-header">
+        <h1 class="page-title">AI art prompts</h1>
+        <p class="page-desc">Describe your concept — get 4 detailed prompts ready to paste into your AI tool.</p>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Describe your design concept or project</label>
+        <textarea class="form-textarea" id="prompt-input" placeholder="e.g. A luxury skincare brand targeting millennials, clean minimal aesthetic, focus on natural ingredients and sustainability..."></textarea>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">AI tool</label>
+          <select class="form-select" id="prompt-tool">
+            <option value="Midjourney">Midjourney</option>
+            <option value="Stable Diffusion">Stable Diffusion</option>
+            <option value="DALL-E">DALL-E</option>
+            <option value="Adobe Firefly">Adobe Firefly</option>
+            <option value="Leonardo AI">Leonardo AI</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Visual style</label>
+          <select class="form-select" id="prompt-style">
+            <option value="minimal and clean">Minimal & clean</option>
+            <option value="bold and dramatic">Bold & dramatic</option>
+            <option value="futuristic and tech">Futuristic & tech</option>
+            <option value="organic and natural">Organic & natural</option>
+            <option value="retro and vintage">Retro & vintage</option>
+            <option value="luxury and editorial">Luxury & editorial</option>
+            <option value="dark and moody">Dark & moody</option>
+            <option value="playful and colorful">Playful & colorful</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" id="prompt-btn" onclick="generatePrompts()">✦ Generate prompts</button>
+
+      <div class="result-card" id="prompt-result">
+        <div class="result-header">
+          <span class="result-label">AI art prompts</span>
+          <button class="btn-copy" onclick="copyText('prompt-content')">Copy all</button>
+        </div>
+        <div class="result-body" id="prompt-content"></div>
+      </div>
+    </div>
+
+    <!-- PALETTE PANEL -->
+    <div class="panel" id="panel-palette">
+      <div class="page-header">
+        <h1 class="page-title">Color palette</h1>
+        <p class="page-desc">Describe your brand or project — get a full palette with hex codes and usage guide.</p>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Describe your brand or project</label>
+        <textarea class="form-textarea" id="palette-input" placeholder="e.g. A fintech startup targeting young professionals, feels trustworthy but modern and approachable, not corporate or boring..."></textarea>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Mood</label>
+          <select class="form-select" id="palette-mood">
+            <option value="calm and trustworthy">Calm & trustworthy</option>
+            <option value="energetic and bold">Energetic & bold</option>
+            <option value="luxurious and refined">Luxurious & refined</option>
+            <option value="playful and fun">Playful & fun</option>
+            <option value="dark and mysterious">Dark & mysterious</option>
+            <option value="natural and earthy">Natural & earthy</option>
+            <option value="minimal and clean">Minimal & clean</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Color preference</label>
+          <select class="form-select" id="palette-pref">
+            <option value="no preference">No preference</option>
+            <option value="blues and greens">Blues & greens</option>
+            <option value="warm tones">Warm tones</option>
+            <option value="neutral and monochrome">Neutral & monochrome</option>
+            <option value="pastels">Pastels</option>
+            <option value="dark and bold">Dark & bold</option>
+            <option value="earth tones">Earth tones</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" id="palette-btn" onclick="generatePalette()">✦ Generate palette</button>
+
+      <div class="result-card" id="palette-result">
+        <div class="result-header">
+          <span class="result-label">Color palette</span>
+          <button class="btn-copy" id="palette-copy-btn" onclick="copyPalette()">Copy hex codes</button>
+        </div>
+        <div class="result-body" id="palette-content"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let GEMINI_KEY = '';
+  let paletteData = null;
+
+  function startApp() {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (!key || !key.startsWith('AIza')) {
+      alert('Please enter a valid Gemini API key (starts with AIza...)');
+      return;
+    }
+    GEMINI_KEY = key;
+    sessionStorage.setItem('dmkey', key);
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+  }
+
+  window.addEventListener('load', () => {
+    const saved = sessionStorage.getItem('dmkey');
+    if (saved) {
+      GEMINI_KEY = saved;
+      document.getElementById('setup-screen').style.display = 'none';
+      document.getElementById('app-screen').style.display = 'block';
+    }
+    document.getElementById('api-key-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') startApp();
+    });
+  });
+
+  function showPanel(name) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.mobile-nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    const navEl = document.getElementById('nav-' + name);
+    if (navEl) navEl.classList.add('active');
+    const mnavEl = document.getElementById('mnav-' + name);
+    if (mnavEl) mnavEl.classList.add('active');
+  }
+
+  async function callGemini(prompt) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.8, maxOutputTokens: 1200 }
+      })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || 'API error');
+    }
+    const data = await res.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  }
+
+  function setLoading(resultId, btnId) {
+    const r = document.getElementById(resultId);
+    const b = document.getElementById(btnId);
+    r.style.display = 'block';
+    b.disabled = true;
+    r.querySelector('.result-body').innerHTML = `
+      <div class="loading-wrap">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <span>Generating...</span>
+      </div>`;
+  }
+
+  function stopLoading(btnId) {
+    document.getElementById(btnId).disabled = false;
+  }
+
+  async function generateBrief() {
+    const idea = document.getElementById('brief-input').value.trim();
+    if (!idea) return alert('Please enter a client idea first.');
+    const industry = document.getElementById('brief-industry').value;
+    const platform = document.getElementById('brief-platform').value;
+    setLoading('brief-result', 'brief-btn');
+    try {
+      const text = await callGemini(
+        `You are a senior UX design consultant. Create a professional design brief based on this client idea.
+
+Client idea: ${idea}
+Industry: ${industry}
+Platform: ${platform}
+
+Write the brief in plain text only. No markdown, no asterisks, no hashtags. Use clear section headers like "PROJECT OVERVIEW:" followed by the content. Include these sections:
+PROJECT OVERVIEW
+TARGET AUDIENCE
+CORE GOALS (list 3)
+KEY SCREENS & DELIVERABLES (list 4-5)
+DESIGN DIRECTION
+TONE & STYLE
+SUCCESS METRICS
+
+Keep it sharp, professional and actionable. Maximum 350 words.`
+      );
+      document.getElementById('brief-content').textContent = text;
+    } catch(e) {
+      document.getElementById('brief-content').textContent = 'Error: ' + e.message + '\n\nCheck your API key and try again.';
+    }
+    stopLoading('brief-btn');
+  }
+
+  async function generatePrompts() {
+    const concept = document.getElementById('prompt-input').value.trim();
+    if (!concept) return alert('Please describe your concept first.');
+    const tool = document.getElementById('prompt-tool').value;
+    const style = document.getElementById('prompt-style').value;
+    setLoading('prompt-result', 'prompt-btn');
+    try {
+      const text = await callGemini(
+        `You are an expert AI art prompt engineer specializing in brand and design visuals.
+
+Generate 4 detailed, ready-to-use prompts for ${tool} based on this:
+Concept: ${concept}
+Visual style: ${style}
+
+Rules:
+- Each prompt should be on a new line, numbered 1-4
+- Each prompt must be detailed and ready to paste directly into ${tool}
+- Include lighting, composition, mood, color temperature, and any technical parameters specific to ${tool}
+- No markdown, no bold text, no asterisks
+- Make each prompt distinct — different angles, compositions or moments
+- Separate each prompt with a blank line`
+      );
+      document.getElementById('prompt-content').textContent = text;
+    } catch(e) {
+      document.getElementById('prompt-content').textContent = 'Error: ' + e.message + '\n\nCheck your API key and try again.';
+    }
+    stopLoading('prompt-btn');
+  }
+
+  async function generatePalette() {
+    const desc = document.getElementById('palette-input').value.trim();
+    if (!desc) return alert('Please describe your brand first.');
+    const mood = document.getElementById('palette-mood').value;
+    const pref = document.getElementById('palette-pref').value;
+    setLoading('palette-result', 'palette-btn');
+    paletteData = null;
+    try {
+      const text = await callGemini(
+        `You are an expert brand color strategist.
+
+Create a 5-color brand palette for:
+Description: ${desc}
+Mood: ${mood}
+Color preference: ${pref}
+
+Respond ONLY with valid JSON. No explanation, no markdown, no backticks. Exactly this structure:
+{"palette_name":"...","mood_description":"one sentence","colors":[{"name":"...","hex":"#XXXXXX","usage":"..."},{"name":"...","hex":"#XXXXXX","usage":"..."},{"name":"...","hex":"#XXXXXX","usage":"..."},{"name":"...","hex":"#XXXXXX","usage":"..."},{"name":"...","hex":"#XXXXXX","usage":"..."}],"typography_suggestion":"...","dont_pair":"..."}`
+      );
+      let parsed;
+      try {
+        const clean = text.replace(/```json|```/g,'').trim();
+        parsed = JSON.parse(clean);
+      } catch(pe) {
+        document.getElementById('palette-content').textContent = text;
+        stopLoading('palette-btn');
+        return;
+      }
+      paletteData = parsed;
+      renderPalette(parsed);
+    } catch(e) {
+      document.getElementById('palette-content').textContent = 'Error: ' + e.message + '\n\nCheck your API key and try again.';
+    }
+    stopLoading('palette-btn');
+  }
+
+  function renderPalette(p) {
+    const body = document.getElementById('palette-content');
+    let html = `<div style="margin-bottom:1.25rem">
+      <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:4px">${p.palette_name}</div>
+      <div style="font-size:13px;color:var(--text2)">${p.mood_description}</div>
+    </div>`;
+
+    html += '<div class="swatch-row">';
+    (p.colors||[]).forEach(c => {
+      html += `<div class="swatch" onclick="navigator.clipboard.writeText('${c.hex}').then(()=>{})">
+        <div class="swatch-color" style="background:${c.hex}"></div>
+        <div class="swatch-hex">${c.hex}</div>
+        <div class="swatch-name">${c.name}</div>
+      </div>`;
+    });
+    html += '</div>';
+
+    html += '<div style="font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">Usage guide</div>';
+    (p.colors||[]).forEach(c => {
+      html += `<div class="usage-row">
+        <div class="usage-dot" style="background:${c.hex}"></div>
+        <div><strong style="color:var(--text);font-weight:500">${c.name}</strong> — ${c.usage}</div>
+      </div>`;
+    });
+
+    if (p.typography_suggestion) {
+      html += `<div class="typo-box"><strong>Typography pairing:</strong> ${p.typography_suggestion}</div>`;
+    }
+    if (p.dont_pair) {
+      html += `<div class="typo-box" style="margin-top:8px"><strong>Avoid pairing with:</strong> ${p.dont_pair}</div>`;
+    }
+
+    body.innerHTML = html;
+  }
+
+  function copyText(id) {
+    const el = document.getElementById(id);
+    const text = el.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = el.closest('.result-card').querySelector('.btn-copy');
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = orig, 1500);
+    });
+  }
+
+  function copyPalette() {
+    let text = '';
+    if (paletteData) {
+      text = paletteData.palette_name + '\n\n';
+      paletteData.colors.forEach(c => { text += `${c.name}: ${c.hex}\n`; });
+    } else {
+      text = document.getElementById('palette-content').textContent;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('palette-copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy hex codes', 1500);
+    });
+  }
+</script>
+</body>
+</html>
